@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% block title %}Expert Trainers & Competency Matching — CAPACITY CONNECT{% endblock %}
+{% block content %}
+<header class="site-nav">
+  <div class="container site-nav-inner">
+    <a href="{{ url_for('main.index') }}" class="brand">
+      <span class="brand-mark"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg></span>
+      <span class="brand-text">CAPACITY <span>CONNECT</span></span>
+    </a>
+    <nav class="nav-links" id="nav-links">
+      <a href="{{ url_for('main.index') }}">Home</a>
+      <a href="{{ url_for('main.courses_catalog') }}">Courses</a>
+      <a href="{{ url_for('main.trainers_directory') }}" class="active">Trainers</a>
+      <a href="{{ url_for('main.verify_certificate') }}">Verify Certificate</a>
+    </nav>
+    <div class="nav-actions">
+      {% if current_user.is_authenticated %}
+        <a href="{{ url_for('main.dashboard_redirect') }}" class="btn btn-primary btn-sm">Dashboard</a>
+      {% else %}
+        <a href="{{ url_for('auth.login') }}" class="btn btn-secondary btn-sm">Login</a>
+        <a href="{{ url_for('auth.register') }}" class="btn btn-primary btn-sm">Register</a>
+      {% endif %}
+    </div>
+  </div>
+</header>
+
+<section class="mesh-bg" style="padding:52px 0 42px;border-bottom:1px solid var(--border);">
+  <div class="container">
+    <span class="section-kicker">Automated Competency Mapping Engine</span>
+    <h1 style="margin:0 0 10px;font-size:2.3rem;font-weight:800;">Find Your Best-Matched Expert Trainer</h1>
+    <p class="text-muted" style="margin:0 0 22px;max-width:650px;">Powered by real Python competency scoring against verified trainer profiles in our database — zero fabricated scores.</p>
+    <form method="GET" class="glass card" style="padding:16px;display:flex;gap:12px;flex-wrap:wrap;">
+      <input class="form-control" name="q" value="{{ query }}" placeholder="Enter a skill, e.g. Python Programming, Machine Learning, Java, Cloud, Cybersecurity…" style="flex:1;min-width:260px;">
+      <button class="btn btn-primary" type="submit">Match Trainers</button>
+      {% if query %}<a href="{{ url_for('main.trainers_directory') }}" class="btn btn-secondary">Clear</a>{% endif %}
+    </form>
+  </div>
+</section>
+
+<section class="section" style="padding-top:42px;">
+  <div class="container">
+    <div class="flex-between mb-3">
+      <div class="text-sm fw-600 text-muted">
+        {% if query %}
+          Showing <strong>{{ trainers_data.total_evaluated }}</strong> evaluated trainer(s) for <span class="text-gradient fw-800">“{{ query }}”</span> ({{ trainers_data.matched_count }} relevant matches)
+        {% else %}
+          Showing <strong>{{ trainers_data.total_evaluated }}</strong> approved expert trainer(s)
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="grid-2">
+      {% for t in trainers_data.results %}
+        <div class="card card-hover">
+          <div class="flex-between" style="align-items:flex-start;">
+            <div class="flex gap-3" style="align-items:center;">
+              <div class="avatar avatar-lg">{{ t.initials }}</div>
+              <div>
+                <h3 style="margin:0;font-size:1.12rem;">{{ t.full_name }}</h3>
+                <div class="text-sm fw-600" style="color:var(--indigo-600);">{{ t.specialization }}</div>
+                <div class="text-xs text-muted">{{ t.department }} · {{ t.years_experience }} yrs exp · ★ {{ "%.1f"|format(t.rating_avg) }}</div>
+              </div>
+            </div>
+            <div style="text-align:center;">
+              <div class="match-ring {{ t.fit_tier }}" style="--pct:{{ t.match_percentage }};">
+                <span>{{ "%.0f"|format(t.match_percentage) }}%</span>
+              </div>
+              <div class="text-xs fw-700 mt-1" style="color:var(--ink-700);">{{ t.fit_label }}</div>
+            </div>
+          </div>
+
+          <p class="text-sm text-muted mt-3 mb-2">{{ t.qualifications }}</p>
+          <div class="flex flex-wrap gap-1 mb-3">
+            {% for sk in t.skills %}
+              <span class="skill-chip {{ 'matched' if sk in t.matched_skills else 'adjacent' if sk in t.adjacent_skills else '' }}">{{ sk }}</span>
+            {% endfor %}
+          </div>
+
+          <div class="flex gap-2">
+            {% if current_user.is_authenticated and current_user.role == 'trainee' %}
+              <a href="{{ url_for('trainee.competency_map', q=query or t.specialization) }}" class="btn btn-primary btn-sm">Request Training / Score Details</a>
+            {% else %}
+              <a href="{{ url_for('auth.login', role='trainee') }}" class="btn btn-primary btn-sm">Sign In to Request Training</a>
+            {% endif %}
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endblock %}

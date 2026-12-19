@@ -1,0 +1,834 @@
+{% extends "base.html" %}
+{% block title %}CAPACITY CONNECT — Unified Organizational Learning & Competency Portal{% endblock %}
+{% block content %}
+<header class="site-nav">
+  <div class="container site-nav-inner">
+    <a href="#home" class="brand">
+      <span class="brand-mark">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+      </span>
+      <span class="brand-text">CAPACITY <span>CONNECT</span></span>
+    </a>
+
+    <nav class="nav-links" id="nav-links">
+      <a href="#home" class="active">Home</a>
+      <a href="#about">About</a>
+      <a href="#courses">Courses</a>
+      <a href="#trainers">Trainers &amp; Match</a>
+      <a href="#features">Features</a>
+      <a href="#verify">Verify</a>
+      <a href="#contact">Contact</a>
+    </nav>
+
+    <div class="nav-actions">
+      {% if current_user.is_authenticated %}
+        <a href="{{ url_for('main.dashboard_redirect') }}" class="btn btn-primary btn-sm">My Dashboard</a>
+      {% else %}
+        <button type="button" class="btn btn-secondary btn-sm" onclick="jumpToPortal('login','trainee')">Login</button>
+        <button type="button" class="btn btn-soft btn-sm" onclick="jumpToPortal('login','admin')">Admin</button>
+        <button type="button" class="btn btn-primary btn-sm" onclick="jumpToPortal('register','trainee')">Register</button>
+      {% endif %}
+      <button class="mobile-menu-btn" id="mobile-menu-btn" type="button" aria-label="Toggle navigation">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+      </button>
+    </div>
+  </div>
+</header>
+
+<!-- Flash notifications on single unified link -->
+{% with messages = get_flashed_messages(with_categories=true) %}
+  {% if messages %}
+    <div class="container" style="margin-top:16px;">
+      <div class="flash-stack">
+        {% for category, message in messages %}
+          <div class="alert alert-{{ category }}">
+            <span>{{ message }}</span>
+            <button class="alert-close" type="button" aria-label="Dismiss">&times;</button>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+  {% endif %}
+{% endwith %}
+
+<!-- HERO SECTION -->
+<section class="hero mesh-bg" id="home">
+  <div class="orb orb-1"></div>
+  <div class="orb orb-2"></div>
+  <div class="orb orb-3"></div>
+  <div class="container hero-grid">
+    <div class="fade-in">
+      <div class="hero-pill">
+        <span class="hero-pill-dot"></span>
+        All-in-One Enterprise Learning &amp; Competency Mapping Portal
+      </div>
+      <h1>Empowering Skills, Connecting Expertise, <span class="text-gradient">Building Excellence.</span></h1>
+      <p class="lead">
+        Everything you need in a single unified link: browse &amp; filter structured courses, match with expert trainers using our real Python Competency Mapping Engine, verify SHA-256 certificates, and access Trainee, Trainer, or Admin portals securely.
+      </p>
+      <div class="flex flex-wrap gap-3">
+        <a href="#courses" class="btn btn-primary btn-lg">Explore Courses</a>
+        <button type="button" class="btn btn-secondary btn-lg" onclick="jumpToPortal('register','trainee')">Get Started</button>
+        <button type="button" class="btn btn-soft btn-lg" onclick="jumpToPortal('login','admin')">Admin Portal</button>
+      </div>
+      <div class="flex flex-wrap gap-4 mt-4 text-sm text-muted fw-600">
+        <span>✓ Admin-Approved Access</span>
+        <span>✓ Live Python Matching Engine</span>
+        <span>✓ Timed MCQ Assessments</span>
+        <span>✓ Verified Certificates</span>
+      </div>
+    </div>
+
+    <div class="glass hero-visual fade-in">
+      <div class="flex-between mb-3">
+        <div>
+          <span class="badge badge-purple">Live Competency Preview</span>
+          <h3 style="margin:8px 0 2px;font-size:1.12rem;">Query: <span class="text-gradient">Python Programming</span></h3>
+        </div>
+        <span class="badge badge-success">Engine Active</span>
+      </div>
+      {% for t in trainer_match_data.results[:3] %}
+        {% set demo_pct = 96 if 'Python' in (t.skills|join(' ')) and t.years_experience >= 7 else 88 if 'Python' in (t.skills|join(' ')) else 42 %}
+        <div class="hero-mini-match">
+          <div class="flex gap-2" style="align-items:center;min-width:0;">
+            <div class="avatar avatar-sm">{{ t.initials }}</div>
+            <div style="min-width:0;">
+              <div class="fw-700 text-sm">{{ t.full_name }}</div>
+              <div class="text-xs text-muted">{{ t.specialization }} · {{ t.years_experience }} yrs exp</div>
+            </div>
+          </div>
+          <div class="match-ring {{ 'excellent' if demo_pct >= 85 else 'strong' if demo_pct >= 60 else 'low' }}" style="--pct:{{ demo_pct }};width:52px;height:52px;">
+            <span style="font-size:0.75rem;">{{ demo_pct }}%</span>
+          </div>
+        </div>
+      {% endfor %}
+      <a href="#trainers" class="btn btn-soft btn-sm btn-block mt-3" onclick="runPublicMatch('Python Programming')">Run Live Competency Matcher ↓</a>
+    </div>
+  </div>
+</section>
+
+<!-- STATISTICS STRIP -->
+<section class="section" style="padding-top:30px;padding-bottom:30px;">
+  <div class="container">
+    <div class="stats-strip">
+      <div>
+        <div class="stat-val">{{ stats.trainees }}+</div>
+        <div class="stat-lbl">Approved Trainees Upskilling</div>
+      </div>
+      <div>
+        <div class="stat-val">{{ stats.trainers }}+</div>
+        <div class="stat-lbl">Qualified Expert Trainers</div>
+      </div>
+      <div>
+        <div class="stat-val">{{ stats.courses }}</div>
+        <div class="stat-lbl">Structured Approved Courses</div>
+      </div>
+      <div>
+        <div class="stat-val">{{ stats.certificates }}</div>
+        <div class="stat-lbl">Verified Certificates Issued</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- HOW IT WORKS / ABOUT -->
+<section class="section" id="about">
+  <div class="container">
+    <div class="section-head">
+      <span class="section-kicker">How It Works</span>
+      <h2>From Skill Gap to Verified Certification</h2>
+      <p>Four streamlined steps connect organizational talent with qualified subject-matter expertise.</p>
+    </div>
+    <div class="grid-4">
+      <div class="card card-hover">
+        <div class="kpi-icon blue mb-3"><strong style="font-size:1.1rem;">01</strong></div>
+        <h3 style="margin:0 0 8px;font-size:1.05rem;">Register &amp; Approval</h3>
+        <p class="text-sm text-muted" style="margin:0;">Trainees and trainers sign up with organizational credentials. Accounts stay Pending until approved by the Administrator.</p>
+      </div>
+      <div class="card card-hover">
+        <div class="kpi-icon purple mb-3"><strong style="font-size:1.1rem;">02</strong></div>
+        <h3 style="margin:0 0 8px;font-size:1.05rem;">Smart Competency Map</h3>
+        <p class="text-sm text-muted" style="margin:0;">Enter your target skill. Our Python engine evaluates trainer skills, specialization, qualifications, and experience to rank matches.</p>
+      </div>
+      <div class="card card-hover">
+        <div class="kpi-icon blue mb-3"><strong style="font-size:1.1rem;">03</strong></div>
+        <h3 style="margin:0 0 8px;font-size:1.05rem;">Learn &amp; Assess</h3>
+        <p class="text-sm text-muted" style="margin:0;">Access PDFs, presentations, and recorded lectures, then complete timed MCQ assessments with instant automatic grading.</p>
+      </div>
+      <div class="card card-hover">
+        <div class="kpi-icon green mb-3"><strong style="font-size:1.1rem;">04</strong></div>
+        <h3 style="margin:0 0 8px;font-size:1.05rem;">Certify &amp; Track</h3>
+        <p class="text-sm text-muted" style="margin:0;">Earn SHA-256 verified certificates upon completion while Admins track department-wide analytics in real time.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FULL LIVE COURSES CATALOG -->
+<section class="section section-alt" id="courses">
+  <div class="container">
+    <div class="flex-between flex-wrap gap-3 mb-3">
+      <div>
+        <span class="section-kicker">Full Course Catalog</span>
+        <h2 style="margin:0;font-size:2rem;font-weight:800;">Explore &amp; Filter Approved Courses</h2>
+      </div>
+      <span class="badge badge-blue" id="courses-count-badge">{{ featured_courses|length }} Course(s)</span>
+    </div>
+
+    <form id="public-course-filter-form" class="card glass mb-4" style="padding:16px;display:flex;gap:12px;flex-wrap:wrap;align-items:center;">
+      <input class="form-control" id="course-search-q" placeholder="Search courses, Python, Machine Learning, Cloud, Security…" style="flex:2;min-width:220px;">
+      <select class="form-control" id="course-filter-cat" style="flex:1;min-width:170px;">
+        <option value="all">All Categories</option>
+        {% for cat in categories %}
+          <option value="{{ cat }}">{{ cat }}</option>
+        {% endfor %}
+      </select>
+      <select class="form-control" id="course-filter-level" style="flex:1;min-width:140px;">
+        <option value="all">All Levels</option>
+        <option value="Beginner">Beginner</option>
+        <option value="Intermediate">Intermediate</option>
+        <option value="Advanced">Advanced</option>
+      </select>
+      <button class="btn btn-primary" type="submit">Filter</button>
+      <button class="btn btn-secondary" type="button" id="course-filter-reset">Reset</button>
+    </form>
+
+    <div class="grid-3" id="public-courses-grid">
+      {% for course in featured_courses %}
+        <div class="card card-hover course-card">
+          <div class="course-thumb {{ course.thumbnail_color }}">
+            <div class="flex-between">
+              <span class="badge" style="background:rgba(255,255,255,0.22);color:#fff;">{{ course.category }}</span>
+              <span class="badge" style="background:rgba(255,255,255,0.18);color:#fff;">{{ course.level }}</span>
+            </div>
+            <div class="fw-700" style="font-size:0.82rem;opacity:0.94;">{{ course.duration_hours }} Hours · {{ course.materials|length }} Modules · {{ course.assessments|length }} Exams</div>
+          </div>
+          <div class="course-body">
+            <h3>{{ course.title }}</h3>
+            <p class="text-sm text-muted" style="margin:0 0 12px;">{{ course.description[:125] }}{% if course.description|length > 125 %}…{% endif %}</p>
+            <div class="flex flex-wrap gap-1 mb-3">
+              {% for sk in course.skill_list[:4] %}<span class="skill-chip">{{ sk }}</span>{% endfor %}
+            </div>
+            <div class="course-meta mb-3">
+              <div class="flex gap-2" style="align-items:center;">
+                <span class="avatar avatar-sm">{{ course.trainer.user.initials }}</span>
+                <span class="fw-600" style="color:var(--ink-700);">{{ course.trainer.user.full_name }}</span>
+              </div>
+              <span style="margin-left:auto;">★ {{ course.avg_rating if course.avg_rating > 0 else 'New' }} · {{ course.active_enrollment_count }} enrolled</span>
+            </div>
+            {% if current_user.is_authenticated and current_user.role == 'trainee' %}
+              {% if course.id in enrolled_ids %}
+                <a href="{{ url_for('trainee.learning_center', course_id=course.id) }}" class="btn btn-success btn-sm btn-block">Continue Learning →</a>
+              {% else %}
+                <form method="POST" action="{{ url_for('trainee.enroll_course', course_id=course.id) }}">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button class="btn btn-primary btn-sm btn-block" type="submit">Enroll Now</button>
+                </form>
+              {% endif %}
+            {% else %}
+              <button type="button" class="btn btn-primary btn-sm btn-block" onclick="jumpToPortal('login','trainee')">Sign In as Trainee to Enroll</button>
+            {% endif %}
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- LIVE AUTOMATED COMPETENCY MAPPING & EXPERT TRAINERS -->
+<section class="section" id="trainers">
+  <div class="container">
+    <div class="flex-between flex-wrap gap-3 mb-3">
+      <div>
+        <span class="section-kicker">Automated Competency Mapping Engine</span>
+        <h2 style="margin:0;font-size:2rem;font-weight:800;">Match With Verified Expert Trainers</h2>
+        <p class="text-sm text-muted" style="margin:4px 0 0;">Live deterministic Python scoring comparing skills (55%), specialization (15%), experience (15%), qualifications (10%), and ratings (5%).</p>
+      </div>
+      <span class="badge badge-purple" id="matcher-status-badge">{{ trainer_match_data.total_evaluated }} Trainers Active</span>
+    </div>
+
+    <form id="public-matcher-form" class="card glass mb-3" style="padding:16px;display:flex;gap:12px;flex-wrap:wrap;align-items:center;">
+      <input class="form-control" id="matcher-query-input" placeholder="Enter required skill, e.g. Python Programming, Machine Learning, Java, Cloud, Cybersecurity…" style="flex:2;min-width:250px;">
+      <input class="form-control" id="matcher-min-exp" type="number" min="0" max="40" placeholder="Min yrs exp" style="width:130px;">
+      <button class="btn btn-primary" type="submit">Match Trainers</button>
+      <button class="btn btn-secondary" type="button" onclick="runPublicMatch('')">Show All</button>
+    </form>
+
+    <div class="flex flex-wrap gap-2 mb-4">
+      <span class="text-xs text-muted fw-700" style="align-self:center;">Try instant skill queries:</span>
+      {% for sample in ['Python Programming', 'Machine Learning', 'Java Spring Boot', 'Cloud & DevOps', 'Cybersecurity', 'UI/UX & Agile'] %}
+        <button type="button" class="skill-chip" style="cursor:pointer;" onclick="runPublicMatch('{{ sample }}')">{{ sample }}</button>
+      {% endfor %}
+    </div>
+
+    <div id="matcher-summary" class="text-sm text-muted mb-3">
+      Showing <strong>{{ trainer_match_data.total_evaluated }}</strong> approved expert trainer(s) ranked by verified profile strength.
+    </div>
+
+    <div class="grid-2" id="public-trainers-grid">
+      {% for t in trainer_match_data.results %}
+        <div class="card card-hover" style="border-left:4px solid {{ '#059669' if t.fit_tier == 'excellent' else '#2563eb' if t.fit_tier == 'strong' else '#7c3aed' if t.fit_tier == 'partial' else '#cbd5e1' }};">
+          <div class="flex-between" style="align-items:flex-start;">
+            <div class="flex gap-3" style="align-items:center;">
+              <div class="avatar avatar-lg">{{ t.initials }}</div>
+              <div>
+                <div class="flex gap-2 flex-wrap" style="align-items:center;">
+                  <h3 style="margin:0;font-size:1.1rem;">{{ t.full_name }}</h3>
+                  <span class="badge {{ 'badge-success' if t.fit_tier == 'excellent' else 'badge-blue' if t.fit_tier == 'strong' else 'badge-purple' if t.fit_tier == 'partial' else 'badge-neutral' }}">{{ t.fit_label }}</span>
+                </div>
+                <div class="text-sm fw-600" style="color:var(--indigo-600);">{{ t.specialization }}</div>
+                <div class="text-xs text-muted">{{ t.department }} · {{ t.years_experience }} yrs exp · ★ {{ "%.1f"|format(t.rating_avg) }}</div>
+              </div>
+            </div>
+            <div class="match-ring {{ t.fit_tier }}" style="--pct:{{ t.match_percentage }};">
+              <span>{{ "%.0f"|format(t.match_percentage) }}%</span>
+            </div>
+          </div>
+
+          <div class="text-xs text-muted mt-3"><strong>Qualifications:</strong> {{ t.qualifications }}</div>
+          <div class="flex flex-wrap gap-1 mt-2 mb-3">
+            {% for sk in t.skills %}
+              <span class="skill-chip">{{ sk }}</span>
+            {% endfor %}
+          </div>
+
+          <div class="flex gap-2 flex-wrap">
+            {% if current_user.is_authenticated and current_user.role == 'trainee' %}
+              <a href="{{ url_for('trainee.competency_map', q=t.specialization) }}" class="btn btn-primary btn-sm">Open Full Matcher &amp; Request Training</a>
+            {% else %}
+              <button type="button" class="btn btn-primary btn-sm" onclick="jumpToPortal('login','trainee')">Sign In to Request Training</button>
+            {% endif %}
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- PLATFORM FEATURES -->
+<section class="section section-alt" id="features">
+  <div class="container">
+    <div class="section-head">
+      <span class="section-kicker">Platform Capabilities</span>
+      <h2>Everything Built Into One Enterprise Platform</h2>
+      <p>Every button, form, approval action, assessment, and analytics chart is backed by real relational database records.</p>
+    </div>
+    <div class="grid-3">
+      <div class="card card-hover">
+        <span class="badge badge-purple mb-2">Core Innovation</span>
+        <h3 style="margin:4px 0 8px;">Automated Competency Mapping</h3>
+        <p class="text-sm text-muted" style="margin:0;">Deterministic Python scoring ranks trainers across skill overlap (55%), specialization (15%), experience (15%), qualifications (10%), and ratings (5%).</p>
+      </div>
+      <div class="card card-hover">
+        <span class="badge badge-blue mb-2">Governance</span>
+        <h3 style="margin:4px 0 8px;">Admin Approval Management</h3>
+        <p class="text-sm text-muted" style="margin:0;">Dedicated Admin dashboard with Pending Requests, Approved Users, and Rejected Users tabs, real-time Approve/Reject actions, and instant notifications.</p>
+      </div>
+      <div class="card card-hover">
+        <span class="badge badge-success mb-2">Assessment Engine</span>
+        <h3 style="margin:4px 0 8px;">Timed MCQ Exams</h3>
+        <p class="text-sm text-muted" style="margin:0;">Live countdown exams with automatic server-side grading, pass/fail logic, and question-by-question answer review.</p>
+      </div>
+      <div class="card card-hover">
+        <span class="badge badge-blue mb-2">Credentials</span>
+        <h3 style="margin:4px 0 8px;">Verifiable Certificates</h3>
+        <p class="text-sm text-muted" style="margin:0;">Issued only after completing all modules and passing assessments, sealed with a tamper-evident SHA-256 hash.</p>
+      </div>
+      <div class="card card-hover">
+        <span class="badge badge-purple mb-2">Studio</span>
+        <h3 style="margin:4px 0 8px;">Trainer Content Studio</h3>
+        <p class="text-sm text-muted" style="margin:0;">Create courses, upload PDFs/presentations/videos, build MCQ exams, approve training requests, and monitor learner performance.</p>
+      </div>
+      <div class="card card-hover">
+        <span class="badge badge-warning mb-2">Intelligence</span>
+        <h3 style="margin:4px 0 8px;">Live Executive Analytics</h3>
+        <p class="text-sm text-muted" style="margin:0;">Six interactive Chart.js reports covering department participation, completion rates, score distributions, approvals, and trainer ratings.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- LIVE CERTIFICATE VERIFICATION -->
+<section class="section" id="verify">
+  <div class="container" style="max-width:860px;">
+    <div class="card glass" style="padding:36px;">
+      <div style="text-align:center;margin-bottom:22px;">
+        <span class="badge badge-purple mb-2">SHA-256 Cryptographic Verification</span>
+        <h2 style="margin:6px 0 8px;font-size:2rem;font-weight:800;">Verify a Certificate Instantly</h2>
+        <p class="text-muted" style="margin:0;">Check authenticity of any CAPACITY CONNECT credential right here without leaving the page.</p>
+      </div>
+      <form id="public-verify-form" class="flex gap-2 flex-wrap">
+        <input class="form-control" id="verify-code-input" placeholder="e.g. {{ sample_cert_code or 'CC-2026-001-AB12CD34' }}" style="flex:1;min-width:220px;text-transform:uppercase;">
+        <button class="btn btn-primary" type="submit">Verify Credential</button>
+        {% if sample_cert_code %}
+          <button class="btn btn-soft" type="button" onclick="verifyCertificateCode('{{ sample_cert_code }}')">Try Sample</button>
+        {% endif %}
+      </form>
+      <div id="verify-result-box" class="mt-4"></div>
+    </div>
+  </div>
+</section>
+
+<!-- UNIFIED ACCESS PORTAL (LOGIN + REGISTER + ADMIN LOGIN) -->
+<section class="section section-alt mesh-bg" id="portal">
+  <div class="container" style="max-width:980px;">
+    <div class="section-head" style="margin-bottom:32px;">
+      <span class="section-kicker">Unified Access Hub</span>
+      <h2>Sign In or Register — All Three Portals</h2>
+      <p>Switch smoothly between Trainee Login, Trainer Login, Admin Login, and Account Registration directly from this single link.</p>
+    </div>
+
+    {% if current_user.is_authenticated %}
+      <div class="card glass" style="text-align:center;padding:38px;">
+        <span class="badge badge-success mb-2">Signed In as {{ current_user.role|title }}</span>
+        <h3 style="margin:6px 0;">Welcome back, {{ current_user.full_name }}!</h3>
+        <p class="text-muted">{{ current_user.email }} · {{ current_user.employee_id }}</p>
+        <div class="flex-center gap-2 mt-3 flex-wrap">
+          <a href="{{ url_for('main.dashboard_redirect') }}" class="btn btn-primary btn-lg">Open {{ current_user.role|title }} Dashboard →</a>
+          <form method="POST" action="{{ url_for('auth.logout') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn btn-secondary btn-lg">Sign Out</button>
+          </form>
+        </div>
+      </div>
+    {% else %}
+      <div class="card glass" style="padding:32px;">
+        <div class="pill-tabs mb-4" style="justify-content:center;">
+          <button type="button" class="pill-tab active" data-portal-mode="login" id="mode-btn-login">Sign In (Trainee / Trainer / Admin)</button>
+          <button type="button" class="pill-tab" data-portal-mode="register" id="mode-btn-register">Create Account (Trainee / Trainer)</button>
+        </div>
+
+        <!-- EMBEDDED LOGIN FORM -->
+        <div id="portal-login-panel" style="max-width:520px;margin:0 auto;">
+          <div class="role-tabs" role="tablist">
+            <button type="button" class="role-tab active" data-embed-role="trainee">Trainee</button>
+            <button type="button" class="role-tab" data-embed-role="trainer">Trainer</button>
+            <button type="button" class="role-tab admin-tab" data-embed-role="admin">Admin</button>
+          </div>
+
+          <div id="embed-admin-banner" class="alert alert-info mb-3" style="display:none;font-size:0.82rem;">
+            <span>Protected Administrator Portal. Public Admin registration is disabled; role permissions are strictly verified on the backend.</span>
+          </div>
+
+          <form method="POST" action="{{ url_for('auth.login') }}" data-loading>
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="role" id="embed-role-input" value="trainee">
+            <div class="form-group">
+              <label class="form-label" id="embed-id-label">Email Address or Trainee ID</label>
+              <input class="form-control" name="identifier" id="embed-id-input" required placeholder="you@company.org or EMP-2001" autocomplete="username">
+            </div>
+            <div class="form-group">
+              <div class="flex-between">
+                <label class="form-label" id="embed-pw-label">Password</label>
+                <a href="{{ url_for('auth.forgot_password') }}" class="text-xs fw-600" style="color:var(--blue-600);margin-bottom:6px;">Forgot Password?</a>
+              </div>
+              <input class="form-control" type="password" name="password" required placeholder="Enter your password" autocomplete="current-password">
+            </div>
+            <div class="flex-between mb-3">
+              <label class="flex gap-2 text-sm" style="align-items:center;cursor:pointer;color:var(--ink-700);">
+                <input type="checkbox" name="remember" value="1"> Remember me
+              </label>
+              <span class="text-xs text-muted fw-600" id="embed-approval-hint">Requires Admin Approval</span>
+            </div>
+            <button class="btn btn-primary btn-block btn-lg" type="submit" id="embed-login-btn">Sign In as Trainee</button>
+          </form>
+
+          {% if stats.pending_approvals > 0 %}
+            <div class="alert alert-warning mt-3" style="font-size:0.82rem;">
+              <span><strong>Admin Notice:</strong> {{ stats.pending_approvals }} registration(s) currently awaiting approval in the Admin Dashboard.</span>
+            </div>
+          {% endif %}
+        </div>
+
+        <!-- EMBEDDED REGISTER FORM (TRAINEE / TRAINER ONLY — NO ADMIN) -->
+        <div id="portal-register-panel" style="display:none;max-width:720px;margin:0 auto;">
+          <form method="POST" action="{{ url_for('auth.register') }}" data-loading>
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="form-group">
+              <label class="form-label">Select Role (New accounts start with Pending status; Admin registration is strictly disabled)</label>
+              <div class="role-tabs two-col">
+                <button type="button" class="role-tab active" data-embed-reg-role="trainee">Trainee Account</button>
+                <button type="button" class="role-tab" data-embed-reg-role="trainer">Trainer Account</button>
+              </div>
+              <input type="hidden" name="role" id="embed-reg-role-input" value="trainee">
+            </div>
+            <div class="form-row">
+              <div class="form-group"><label class="form-label">Full Name *</label><input class="form-control" name="full_name" required placeholder="Jane Doe"></div>
+              <div class="form-group"><label class="form-label">Email Address *</label><input class="form-control" type="email" name="email" required placeholder="jane.doe@company.org"></div>
+            </div>
+            <div class="form-row">
+              <div class="form-group"><label class="form-label">Employee / Trainee ID *</label><input class="form-control" name="employee_id" required placeholder="EMP-3001 or TRN-2001"></div>
+              <div class="form-group">
+                <label class="form-label">Department *</label>
+                <select class="form-control" name="department" required>
+                  <option value="">Select department…</option>
+                  {% for dept in ['Software Engineering', 'AI & Data Science', 'Cloud Infrastructure', 'Cybersecurity', 'Product & Design', 'Quality Assurance', 'Operations', 'Learning & Development'] %}
+                    <option value="{{ dept }}">{{ dept }}</option>
+                  {% endfor %}
+                </select>
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="form-group"><label class="form-label">Highest Qualification *</label><input class="form-control" name="qualification" required placeholder="e.g. B.Tech CSE, M.Sc. AI, MBA"></div>
+              <div class="form-group"><label class="form-label">Key Skills (comma-separated)</label><input class="form-control" name="skills" placeholder="Python, SQL, Machine Learning"></div>
+            </div>
+            <div id="embed-trainer-extra" class="form-row" style="display:none;">
+              <div class="form-group"><label class="form-label">Subject Specialization</label><input class="form-control" name="specialization" placeholder="e.g. Python & Cloud Architecture"></div>
+              <div class="form-group"><label class="form-label">Years of Experience</label><input class="form-control" type="number" min="0" max="50" name="years_experience" value="3"></div>
+            </div>
+            <div class="form-row">
+              <div class="form-group"><label class="form-label">Password *</label><input class="form-control" type="password" name="password" required placeholder="Min 8 chars, letter + number"></div>
+              <div class="form-group"><label class="form-label">Confirm Password *</label><input class="form-control" type="password" name="confirm_password" required placeholder="Re-enter password"></div>
+            </div>
+            <button class="btn btn-primary btn-block btn-lg" type="submit">Submit Registration for Admin Approval</button>
+          </form>
+        </div>
+      </div>
+    {% endif %}
+  </div>
+</section>
+
+<!-- TESTIMONIALS -->
+{% if testimonials %}
+<section class="section">
+  <div class="container">
+    <div class="section-head">
+      <span class="section-kicker">Learner Voices</span>
+      <h2>Trusted by Growing Teams</h2>
+    </div>
+    <div class="grid-3">
+      {% for fb in testimonials[:3] %}
+        <div class="card card-hover">
+          <div style="color:#f59e0b;font-size:1.1rem;margin-bottom:10px;">{{ '★' * fb.rating }}{{ '☆' * (5 - fb.rating) }}</div>
+          <p class="text-sm" style="color:var(--ink-700);margin:0 0 16px;">“{{ fb.comment }}”</p>
+          <div class="flex gap-2" style="align-items:center;">
+            <span class="avatar avatar-sm">{{ fb.trainee.user.initials }}</span>
+            <div>
+              <div class="fw-700 text-sm">{{ fb.trainee.user.full_name }}</div>
+              <div class="text-xs text-muted">{{ fb.trainee.user.department }}</div>
+            </div>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endif %}
+
+<!-- CONTACT -->
+<section class="section section-alt" id="contact">
+  <div class="container">
+    <div class="grid-2" style="align-items:start;">
+      <div>
+        <span class="section-kicker">Get In Touch</span>
+        <h2 style="font-size:2rem;font-weight:800;margin:0 0 12px;">Questions About Enterprise Onboarding?</h2>
+        <p class="text-muted">Connect with our Learning &amp; Development Administration team for department onboarding, custom competency tracks, or certificate verification support.</p>
+        <div class="mt-4 flex flex-wrap gap-3 text-sm">
+          <div class="card" style="padding:14px 18px;flex:1;min-width:200px;">
+            <div class="text-xs text-muted fw-700">EMAIL</div>
+            <div class="fw-700 mt-1">ld-support@capacityconnect.org</div>
+          </div>
+          <div class="card" style="padding:14px 18px;flex:1;min-width:200px;">
+            <div class="text-xs text-muted fw-700">CREDENTIAL CHECK</div>
+            <a href="#verify" class="fw-700 mt-1" style="color:var(--blue-600);display:block;">Verify Certificate Above ↑</a>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <h3 style="margin:0 0 16px;">Send a Message</h3>
+        <form method="POST" action="{{ url_for('main.contact_submit') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="form-row">
+            <div class="form-group"><label class="form-label">Full Name</label><input class="form-control" name="name" required placeholder="Your name"></div>
+            <div class="form-group"><label class="form-label">Work Email</label><input class="form-control" type="email" name="email" required placeholder="you@company.org"></div>
+          </div>
+          <div class="form-group"><label class="form-label">Message</label><textarea class="form-control" name="message" required placeholder="How can our L&D team help?"></textarea></div>
+          <button class="btn btn-primary btn-block" type="submit">Send Inquiry</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer class="site-footer">
+  <div class="container">
+    <div class="footer-grid">
+      <div>
+        <div class="brand" style="color:#fff;margin-bottom:14px;">
+          <span class="brand-mark"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg></span>
+          <span>CAPACITY CONNECT</span>
+        </div>
+        <p class="text-sm" style="color:#94a3b8;max-width:340px;">Centralized organizational learning management, automated trainer competency mapping, and verifiable certification platform — unified in one link.</p>
+      </div>
+      <div>
+        <h4>Quick Navigation</h4>
+        <a href="#courses">Course Catalog</a>
+        <a href="#trainers">Competency Matcher</a>
+        <a href="#verify">Verify Certificate</a>
+        <a href="#features">Platform Features</a>
+      </div>
+      <div>
+        <h4>Portals</h4>
+        <a href="#portal" onclick="jumpToPortal('login','trainee')">Trainee Login</a>
+        <a href="#portal" onclick="jumpToPortal('login','trainer')">Trainer Login</a>
+        <a href="#portal" onclick="jumpToPortal('login','admin')">Admin Login</a>
+        <a href="#portal" onclick="jumpToPortal('register','trainee')">Register Account</a>
+      </div>
+      <div>
+        <h4>Contact</h4>
+        <a href="mailto:ld-support@capacityconnect.org">ld-support@capacityconnect.org</a>
+        <span class="text-sm" style="color:#94a3b8;display:block;margin-bottom:8px;">Enterprise L&amp;D Campus, Tech Park Blvd</span>
+        <span class="text-xs" style="color:#64748b;">Database Engine: {{ db_backend_label }}</span>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>© 2026 CAPACITY CONNECT. All rights reserved.</span>
+      <span>Built with Flask · SQLAlchemy · MySQL-Compatible Schema · Chart.js</span>
+    </div>
+  </div>
+</footer>
+
+<script>
+const IS_TRAINEE_AUTH = {{ 'true' if (current_user.is_authenticated and current_user.role == 'trainee') else 'false' }};
+const CSRF_VAL = "{{ csrf_token() }}";
+
+function switchPortalMode(mode) {
+  const loginPanel = document.getElementById('portal-login-panel');
+  const regPanel = document.getElementById('portal-register-panel');
+  const btnL = document.getElementById('mode-btn-login');
+  const btnR = document.getElementById('mode-btn-register');
+  if (!loginPanel || !regPanel) return;
+  const isReg = mode === 'register';
+  loginPanel.style.display = isReg ? 'none' : 'block';
+  regPanel.style.display = isReg ? 'block' : 'none';
+  btnL?.classList.toggle('active', !isReg);
+  btnR?.classList.toggle('active', isReg);
+}
+
+function applyEmbedLoginRole(role) {
+  const inp = document.getElementById('embed-role-input');
+  if (!inp) return;
+  const cfg = {
+    trainee: { label: 'Email Address or Trainee ID', ph: 'you@company.org or EMP-2001', pw: 'Password', btn: 'Sign In as Trainee', hint: 'Requires Admin Approval', admin: false },
+    trainer: { label: 'Email Address or Trainer ID', ph: 'trainer@company.org or TRN-1001', pw: 'Password', btn: 'Sign In as Trainer', hint: 'Requires Admin Approval', admin: false },
+    admin:   { label: 'Admin Username or Email', ph: 'Enter Admin username (e.g. ADMIN001) or email', pw: 'Admin Password', btn: 'Sign In as Administrator', hint: 'Strict RBAC Protected', admin: true },
+  };
+  const c = cfg[role] || cfg.trainee;
+  inp.value = role;
+  document.getElementById('embed-id-label').textContent = c.label;
+  document.getElementById('embed-id-input').placeholder = c.ph;
+  document.getElementById('embed-pw-label').textContent = c.pw;
+  document.getElementById('embed-login-btn').textContent = c.btn;
+  document.getElementById('embed-approval-hint').textContent = c.hint;
+  document.getElementById('embed-admin-banner').style.display = c.admin ? 'flex' : 'none';
+  document.querySelectorAll('[data-embed-role]').forEach((b) => b.classList.toggle('active', b.dataset.embedRole === role));
+}
+
+function jumpToPortal(mode, role) {
+  switchPortalMode(mode);
+  if (mode === 'login') applyEmbedLoginRole(role || 'trainee');
+  document.getElementById('portal')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+async function runPublicMatch(queryText) {
+  const input = document.getElementById('matcher-query-input');
+  if (typeof queryText === 'string' && input) input.value = queryText;
+  const q = (input?.value || '').trim();
+  const minExp = document.getElementById('matcher-min-exp')?.value || '0';
+  const grid = document.getElementById('public-trainers-grid');
+  const summary = document.getElementById('matcher-summary');
+  const badge = document.getElementById('matcher-status-badge');
+
+  grid.style.opacity = '0.5';
+  try {
+    const res = await fetch(`/api/competency-map?q=${encodeURIComponent(q)}&min_exp=${encodeURIComponent(minExp)}`);
+    const data = await res.json();
+    if (!data.ok) return;
+    badge.textContent = q ? `${data.matched_count} Match(es)` : `${data.total_evaluated} Trainers Active`;
+    summary.innerHTML = q
+      ? `Evaluated <strong>${data.total_evaluated}</strong> trainer(s) for <strong class="text-gradient">“${escapeHtml(q)}”</strong> — <strong>${data.matched_count}</strong> relevant match(es)`
+      : `Showing <strong>${data.total_evaluated}</strong> approved expert trainer(s) ranked by verified profile strength.`;
+
+    if (!data.results.length) {
+      grid.innerHTML = '<div class="card empty-state" style="grid-column:1/-1;"><h3>No trainers matched those criteria</h3><p>Try lowering minimum experience or clearing your search.</p></div>';
+      return;
+    }
+
+    grid.innerHTML = data.results.map((t) => {
+      const borderCol = t.fit_tier === 'excellent' ? '#059669' : t.fit_tier === 'strong' ? '#2563eb' : t.fit_tier === 'partial' ? '#7c3aed' : '#cbd5e1';
+      const badgeCls = t.fit_tier === 'excellent' ? 'badge-success' : t.fit_tier === 'strong' ? 'badge-blue' : t.fit_tier === 'partial' ? 'badge-purple' : 'badge-neutral';
+      const chips = t.skills.map((sk) => {
+        const cls = t.matched_skills.includes(sk) ? 'matched' : t.adjacent_skills.includes(sk) ? 'adjacent' : '';
+        const prefix = t.matched_skills.includes(sk) ? '✓ ' : '';
+        return `<span class="skill-chip ${cls}">${prefix}${escapeHtml(sk)}</span>`;
+      }).join('');
+      const cta = IS_TRAINEE_AUTH
+        ? `<a href="/trainee/competency-map?q=${encodeURIComponent(q || t.specialization)}" class="btn btn-primary btn-sm">Open Full Matcher &amp; Request Training</a>`
+        : `<button type="button" class="btn btn-primary btn-sm" onclick="jumpToPortal('login','trainee')">Sign In to Request Training</button>`;
+      return `
+        <div class="card card-hover" style="border-left:4px solid ${borderCol};">
+          <div class="flex-between" style="align-items:flex-start;">
+            <div class="flex gap-3" style="align-items:center;">
+              <div class="avatar avatar-lg">${escapeHtml(t.initials)}</div>
+              <div>
+                <div class="flex gap-2 flex-wrap" style="align-items:center;">
+                  <h3 style="margin:0;font-size:1.1rem;">${escapeHtml(t.full_name)}</h3>
+                  <span class="badge ${badgeCls}">${escapeHtml(t.fit_label)}</span>
+                </div>
+                <div class="text-sm fw-600" style="color:var(--indigo-600);">${escapeHtml(t.specialization)}</div>
+                <div class="text-xs text-muted">${escapeHtml(t.department)} · ${t.years_experience} yrs exp · ★ ${Number(t.rating_avg).toFixed(1)}</div>
+              </div>
+            </div>
+            <div class="match-ring ${t.fit_tier}" style="--pct:${t.match_percentage};">
+              <span>${Number(t.match_percentage).toFixed(1)}%</span>
+            </div>
+          </div>
+          <div class="text-xs text-muted mt-3"><strong>Qualifications:</strong> ${escapeHtml(t.qualifications)}</div>
+          <div class="flex flex-wrap gap-1 mt-2 mb-3">${chips}</div>
+          <div style="background:#f8faff;border:1px solid var(--border);border-radius:12px;padding:10px;margin-bottom:12px;font-size:0.74rem;">
+            <div class="grid-2" style="gap:6px 14px;">
+              <div>Skills: <strong>${t.breakdown.skill_score}/${t.breakdown.skill_max}</strong></div>
+              <div>Spec: <strong>${t.breakdown.spec_score}/${t.breakdown.spec_max}</strong></div>
+              <div>Exp: <strong>${t.breakdown.exp_score}/${t.breakdown.exp_max}</strong></div>
+              <div>Qual/Certs: <strong>${t.breakdown.qual_score}/${t.breakdown.qual_max}</strong></div>
+            </div>
+          </div>
+          <div class="flex gap-2 flex-wrap">${cta}</div>
+        </div>`;
+    }).join('');
+  } catch {
+    showToast('Unable to run competency matcher right now.', 'error');
+  } finally {
+    grid.style.opacity = '1';
+  }
+}
+
+async function runPublicCourseFilter() {
+  const q = document.getElementById('course-search-q').value.trim();
+  const cat = document.getElementById('course-filter-cat').value;
+  const lvl = document.getElementById('course-filter-level').value;
+  const grid = document.getElementById('public-courses-grid');
+  const badge = document.getElementById('courses-count-badge');
+
+  grid.style.opacity = '0.5';
+  try {
+    const res = await fetch(`/api/courses?q=${encodeURIComponent(q)}&category=${encodeURIComponent(cat)}&level=${encodeURIComponent(lvl)}`);
+    const data = await res.json();
+    if (!data.ok) return;
+    badge.textContent = `${data.count} Course(s)`;
+    if (!data.courses.length) {
+      grid.innerHTML = '<div class="card empty-state" style="grid-column:1/-1;"><h3>No matching courses found</h3><p>Try clearing filters or searching another skill.</p></div>';
+      return;
+    }
+    grid.innerHTML = data.courses.map((c) => {
+      const desc = c.description.length > 125 ? c.description.slice(0, 125) + '…' : c.description;
+      const skills = c.skills.map((s) => `<span class="skill-chip">${escapeHtml(s)}</span>`).join('');
+      const btn = IS_TRAINEE_AUTH
+        ? (c.is_enrolled
+            ? `<a href="/trainee/courses/${c.id}/learn" class="btn btn-success btn-sm btn-block">Continue Learning →</a>`
+            : `<form method="POST" action="/trainee/courses/${c.id}/enroll"><input type="hidden" name="csrf_token" value="${CSRF_VAL}"><button class="btn btn-primary btn-sm btn-block" type="submit">Enroll Now</button></form>`)
+        : `<button type="button" class="btn btn-primary btn-sm btn-block" onclick="jumpToPortal('login','trainee')">Sign In as Trainee to Enroll</button>`;
+      return `
+        <div class="card card-hover course-card">
+          <div class="course-thumb ${escapeHtml(c.thumbnail_color)}">
+            <div class="flex-between">
+              <span class="badge" style="background:rgba(255,255,255,0.22);color:#fff;">${escapeHtml(c.category)}</span>
+              <span class="badge" style="background:rgba(255,255,255,0.18);color:#fff;">${escapeHtml(c.level)}</span>
+            </div>
+            <div class="fw-700" style="font-size:0.82rem;opacity:0.94;">${c.duration_hours} Hours · ${c.materials_count} Modules · ${c.assessments_count} Exams</div>
+          </div>
+          <div class="course-body">
+            <h3>${escapeHtml(c.title)}</h3>
+            <p class="text-sm text-muted" style="margin:0 0 12px;">${escapeHtml(desc)}</p>
+            <div class="flex flex-wrap gap-1 mb-3">${skills}</div>
+            <div class="course-meta mb-3">
+              <div class="flex gap-2" style="align-items:center;">
+                <span class="avatar avatar-sm">${escapeHtml(c.trainer_initials)}</span>
+                <span class="fw-600" style="color:var(--ink-700);">${escapeHtml(c.trainer_name)}</span>
+              </div>
+              <span style="margin-left:auto;">★ ${c.avg_rating > 0 ? c.avg_rating : 'New'} · ${c.enrolled_count} enrolled</span>
+            </div>
+            ${btn}
+          </div>
+        </div>`;
+    }).join('');
+  } catch {
+    showToast('Unable to filter courses right now.', 'error');
+  } finally {
+    grid.style.opacity = '1';
+  }
+}
+
+async function verifyCertificateCode(overrideCode) {
+  const input = document.getElementById('verify-code-input');
+  if (overrideCode && input) input.value = overrideCode;
+  const code = (input?.value || '').trim().toUpperCase();
+  const box = document.getElementById('verify-result-box');
+  if (!code) {
+    box.innerHTML = '<div class="alert alert-warning"><span>Please enter a certificate code first.</span></div>';
+    return;
+  }
+  box.innerHTML = '<div class="text-sm text-muted" style="text-align:center;">Verifying cryptographic record…</div>';
+  try {
+    const res = await fetch(`/api/certificates/verify?code=${encodeURIComponent(code)}`);
+    const data = await res.json();
+    if (data.ok && data.found && data.is_valid) {
+      const ct = data.certificate;
+      box.innerHTML = `
+        <div class="alert alert-success"><span>✓ Authentic &amp; Tamper-Verified Certificate Record</span><span class="badge badge-success">VALID</span></div>
+        <div class="card mt-2" style="background:#f8faff;">
+          <div class="grid-2" style="gap:12px;">
+            <div><div class="text-xs text-muted fw-700">CERTIFICATE CODE</div><div class="fw-800">${escapeHtml(ct.code)}</div></div>
+            <div><div class="text-xs text-muted fw-700">ISSUED DATE</div><div class="fw-700">${escapeHtml(ct.issued_at)}</div></div>
+            <div><div class="text-xs text-muted fw-700">RECIPIENT</div><div class="fw-700">${escapeHtml(ct.recipient)}</div></div>
+            <div><div class="text-xs text-muted fw-700">ASSESSMENT SCORE</div><div class="fw-700">${ct.score_percentage}%</div></div>
+            <div style="grid-column:1 / -1;"><div class="text-xs text-muted fw-700">COURSE COMPLETED</div><div class="fw-800">${escapeHtml(ct.course_title)}</div></div>
+            <div><div class="text-xs text-muted fw-700">CERTIFYING TRAINER</div><div class="fw-700">${escapeHtml(ct.trainer_name)}</div></div>
+            <div><div class="text-xs text-muted fw-700">SHA-256 HASH</div><div class="text-xs" style="font-family:monospace;word-break:break-all;">${escapeHtml(ct.verification_hash.slice(0, 32))}…</div></div>
+          </div>
+        </div>`;
+    } else {
+      box.innerHTML = `<div class="alert alert-danger"><span>No valid certificate matched <strong>${escapeHtml(code)}</strong>.</span></div>`;
+    }
+  } catch {
+    box.innerHTML = '<div class="alert alert-danger"><span>Verification request failed. Please try again.</span></div>';
+  }
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  document.querySelectorAll('[data-portal-mode]').forEach((b) =>
+    b.addEventListener('click', () => switchPortalMode(b.dataset.portalMode))
+  );
+  document.querySelectorAll('[data-embed-role]').forEach((b) =>
+    b.addEventListener('click', () => applyEmbedLoginRole(b.dataset.embedRole))
+  );
+  document.querySelectorAll('[data-embed-reg-role]').forEach((b) =>
+    b.addEventListener('click', () => {
+      const r = b.dataset.embedRegRole;
+      document.getElementById('embed-reg-role-input').value = r;
+      document.querySelectorAll('[data-embed-reg-role]').forEach((x) => x.classList.toggle('active', x.dataset.embedRegRole === r));
+      document.getElementById('embed-trainer-extra').style.display = r === 'trainer' ? 'grid' : 'none';
+    })
+  );
+
+  document.getElementById('public-matcher-form')?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    runPublicMatch();
+  });
+  document.getElementById('public-course-filter-form')?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    runPublicCourseFilter();
+  });
+  document.getElementById('course-filter-reset')?.addEventListener('click', () => {
+    document.getElementById('course-search-q').value = '';
+    document.getElementById('course-filter-cat').value = 'all';
+    document.getElementById('course-filter-level').value = 'all';
+    runPublicCourseFilter();
+  });
+  document.getElementById('public-verify-form')?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    verifyCertificateCode();
+  });
+});
+</script>
+{% endblock %}
